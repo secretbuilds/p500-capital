@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>P500 Capital — Trading Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="https://unpkg.com/lightweight-charts@4/dist/lightweight-charts.standalone.production.js"></script>
+</head>
+<body>
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <div class="navbar-left">
+        <div class="logo">
+          <span class="logo-icon">◆</span>
+          <span class="logo-text">P500</span>
+          <span class="logo-sub">CAPITAL</span>
+        </div>
+        <span class="nav-separator"></span>
+        <span class="live-indicator" id="liveIndicator">
+          <span class="live-dot"></span>LIVE
+        </span>
+      </div>
+      <div class="navbar-center">
+        <div class="status-badges" id="statusBadges">
+          <span class="badge badge-neutral" id="badgeSynth" title="Synth WebSocket">
+            <span class="badge-dot"></span>SYNTH
+          </span>
+          <span class="badge badge-neutral" id="badgePolymarket" title="Polymarket WebSocket">
+            <span class="badge-dot"></span>POLY
+          </span>
+          <span class="badge badge-neutral" id="badgeMassive" title="Massive WebSocket">
+            <span class="badge-dot"></span>MASSIVE
+          </span>
+          <span class="badge badge-neutral" id="badgeDirector" title="Director Status">
+            <span class="badge-dot"></span>DIRECTOR
+          </span>
+        </div>
+      </div>
+      <div class="navbar-right">
+        <span class="uptime mono" id="uptime" title="System uptime">UP 0:00:00</span>
+        <span class="clock mono" id="clock"></span>
+      </div>
+    </div>
+  </nav>
+
+  <main class="dashboard">
+    <!-- ROW 1: METRIC CARDS -->
+    <section class="metric-row">
+      <div class="metric-card">
+        <div class="metric-label">Total Equity</div>
+        <div class="metric-value mono" id="metricEquity">—</div>
+        <div class="metric-sub">
+          <span class="text-secondary">Peak</span>
+          <span class="mono" id="metricPeak">—</span>
+        </div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Realized P&amp;L</div>
+        <div class="metric-value mono" id="metricPnl">—</div>
+        <div class="metric-sub">
+          <span class="text-secondary">Drawdown</span>
+          <span class="mono" id="metricDrawdown">—</span>
+        </div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Heat Zone</div>
+        <div class="metric-value" id="metricHeat">—</div>
+        <div class="metric-sub">
+          <span class="text-secondary">Multiplier</span>
+          <span class="mono" id="metricHeatMul">—</span>
+        </div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Deployment</div>
+        <div class="metric-value mono" id="metricDeployment">—</div>
+        <div class="metric-sub">
+          <span class="text-secondary">Reserve</span>
+          <span class="mono" id="metricReserve">—</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROW 2: CHART + RISK -->
+    <section class="split-row">
+      <div class="panel panel-chart">
+        <div class="panel-header">
+          <h3>Equity Curve</h3>
+          <div class="panel-controls">
+            <button class="btn-sm active" data-range="50">50</button>
+            <button class="btn-sm" data-range="100">100</button>
+            <button class="btn-sm" data-range="200">ALL</button>
+          </div>
+        </div>
+        <div class="chart-container" id="equityChart"></div>
+      </div>
+      <div class="panel panel-risk">
+        <div class="panel-header">
+          <h3>Risk Dashboard</h3>
+          <span class="badge badge-small" id="circuitBreakerBadge">NORMAL</span>
+        </div>
+        <div class="risk-content">
+          <div class="risk-gauge-wrapper">
+            <div class="risk-gauge" id="riskGauge">
+              <div class="gauge-fill" id="gaugeFill"></div>
+              <div class="gauge-label mono" id="gaugeLabel">—</div>
+            </div>
+            <div class="gauge-zones">
+              <span>LOW</span><span>MED</span><span>HIGH</span><span>CRIT</span>
+            </div>
+          </div>
+          <div class="risk-details">
+            <div class="risk-row">
+              <span class="text-secondary">Drawdown</span>
+              <span class="mono" id="riskDrawdown">—</span>
+            </div>
+            <div class="risk-row">
+              <span class="text-secondary">Max Per Trade</span>
+              <span class="mono" id="riskMaxTrade">—</span>
+            </div>
+            <div class="risk-row">
+              <span class="text-secondary">Daily Loss</span>
+              <span class="mono" id="riskDailyLoss">—</span>
+            </div>
+            <div class="risk-row">
+              <span class="text-secondary">Breakers Fired</span>
+              <span class="mono" id="riskBreakers">0</span>
+            </div>
+            <div class="risk-row" id="haltRow" style="display:none;">
+              <span class="text-warning">HALTED UNTIL</span>
+              <span class="mono text-warning" id="riskHaltUntil">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROW 3: ACTIVE TRADERS TABLE -->
+    <section class="panel panel-full">
+      <div class="panel-header">
+        <h3>Active Traders</h3>
+        <span class="badge badge-small badge-info" id="traderCount">0</span>
+      </div>
+      <div class="table-wrapper">
+        <table class="data-table" id="tradersTable">
+          <thead>
+            <tr>
+              <th>Trader ID</th>
+              <th>Ticker</th>
+              <th>Contract</th>
+              <th>Strategy</th>
+              <th>Status</th>
+              <th class="col-numeric">Kelly Base</th>
+            </tr>
+          </thead>
+          <tbody id="tradersBody">
+            <tr class="empty-row"><td colspan="6"><span class="empty-pulse"></span>Awaiting trader data</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ROW 4: TRADES LOG + DIRECTOR -->
+    <section class="split-row">
+      <div class="panel panel-trades">
+        <div class="panel-header">
+          <h3>Recent Trades</h3>
+          <span class="badge badge-small badge-info" id="tradeCount">0</span>
+        </div>
+        <div class="trades-scroll" id="tradesScroll">
+          <table class="data-table" id="tradesTable">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Trader</th>
+                <th>Side</th>
+                <th class="col-numeric">Qty</th>
+                <th class="col-numeric">Price</th>
+                <th class="col-numeric">Cost</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="tradesBody">
+              <tr class="empty-row"><td colspan="7"><span class="empty-pulse"></span>Awaiting trade execution</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel panel-director">
+        <div class="panel-header">
+          <h3>Director Activity</h3>
+          <span class="badge badge-small" id="directorModeBadge">—</span>
+        </div>
+        <div class="director-feed" id="directorFeed">
+          <div class="empty-state"><span class="empty-pulse"></span>Awaiting director decisions</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROW 5: MARKET DATA -->
+    <section class="panel panel-full">
+      <div class="panel-header">
+        <h3>Market Data</h3>
+      </div>
+      <div class="market-grid" id="marketGrid">
+        <div class="empty-state"><span class="empty-pulse"></span>Loading market data</div>
+      </div>
+    </section>
+
+    <!-- DIRECTIVE BAR -->
+    <section class="directive-bar">
+      <div class="directive-inner">
+        <div class="directive-icon">▸</div>
+        <input type="text" class="directive-input" id="directiveInput" placeholder="directive → Director..." autocomplete="off">
+        <button class="directive-send" id="directiveSend">SEND</button>
+      </div>
+      <div class="directive-response" id="directiveResponse"></div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

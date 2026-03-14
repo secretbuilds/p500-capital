@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "p500-capital"
+version = "0.1.0"
+description = "Autonomous prediction market trading system"
+requires-python = ">=3.12"
+dependencies = [
+    "textual>=1.0.0",
+    "textual-plotext>=0.2.0",
+    "aiosqlite>=0.20.0",
+    "numpy>=1.26.0",
+    "scipy>=1.12.0",
+    "pydantic>=2.5.0",
+    "pydantic-settings>=2.1.0",
+    "websockets>=12.0",
+    "massive>=1.0.0",
+    "python-dotenv>=1.0.0",
+    "pyyaml>=6.0",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "sse-starlette>=2.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+]
+
+[project.scripts]
+p500 = "p500.main:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["p500"]
